@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Managed command: AA9skillz-BN/sing-box-updater
 set -euo pipefail
 umask 077
 
@@ -9,8 +10,23 @@ api=https://api.github.com/repos/SagerNet/sing-box/releases/latest
 
 die() { printf '%s\n' "$*" >&2; exit 1; }
 usage() {
-  printf 'Usage: %s [--menu | --check | --apply | --ports | --set-port {reality|hysteria2} PORT | --add-hop PORTS | --set-hop {PORTS|none}]\n' "${0##*/}"
+  printf 'Usage: %s [--install-sb | --menu | --check | --apply | --ports | --set-port {reality|hysteria2} PORT | --add-hop PORTS | --set-hop {PORTS|none}]\n' "${0##*/}"
 }
+
+install_sb() (
+  [[ $EUID -eq 0 && $(uname -s) == Linux ]] || die 'Run --install-sb as root on Linux.'
+  local target=/usr/local/bin/sb candidate
+  if [[ -L $target ]] || { [[ -e $target ]] &&
+       { [[ ! -f $target ]] || ! grep -Fxq '# Managed command: AA9skillz-BN/sing-box-updater' "$target"; }; }; then
+    die "$target is already in use by another program."
+  fi
+  candidate=$(mktemp /usr/local/bin/.sb-install.XXXXXXXX)
+  trap 'rm -f -- "$candidate"' EXIT
+  install -m 0755 -- "${BASH_SOURCE[0]}" "$candidate"
+  bash -n "$candidate"
+  mv -fT -- "$candidate" "$target"
+  printf '%s\n' '已安装。输入 sb 打开中文菜单。'
+)
 
 show_menu() {
   local choice value
@@ -275,11 +291,13 @@ PY
 }
 
 mode=${1:---check}
-if [[ $# -eq 0 && -t 0 && -t 1 ]]; then
+if [[ $# -eq 0 ]] && { [[ ${0##*/} == sb ]] || [[ -t 0 && -t 1 ]]; }; then
   mode=--menu
 fi
 case "$mode" in
   --help|-h) usage; exit 0 ;;
+  --install-sb) [[ $# -eq 1 ]] || die 'Usage: --install-sb'
+    install_sb; exit ;;
   --menu) [[ $# -le 1 ]] || die 'Usage: --menu'
     show_menu; exit ;;
   --check|--apply) [[ $# -le 1 ]] || die 'Expected one option.' ;;
