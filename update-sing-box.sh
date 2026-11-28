@@ -9,7 +9,45 @@ api=https://api.github.com/repos/SagerNet/sing-box/releases/latest
 
 die() { printf '%s\n' "$*" >&2; exit 1; }
 usage() {
-  printf 'Usage: %s [--check | --apply | --ports | --set-port {reality|hysteria2} PORT | --add-hop PORTS | --set-hop {PORTS|none}]\n' "${0##*/}"
+  printf 'Usage: %s [--menu | --check | --apply | --ports | --set-port {reality|hysteria2} PORT | --add-hop PORTS | --set-hop {PORTS|none}]\n' "${0##*/}"
+}
+
+show_menu() {
+  local choice value
+  while true; do
+    printf '\n%s\n' 'sing-box 管理菜单' \
+      '1. 修改 Reality 主端口（TCP）' \
+      '2. 修改 Hysteria2 主端口（UDP）' \
+      '3. 添加 Hysteria2 跳跃端口（UDP）' \
+      '4. 查看当前端口' \
+      '5. 替换或清空 Hysteria2 跳跃端口' \
+      '6. 检查内核更新' \
+      '7. 升级内核' \
+      '0. 退出'
+    IFS= read -r -p '请选择 [0–7]：' choice || return 0
+    case "$choice" in
+      1|2) IFS= read -r -p '请输入新端口 [1–65535]：' value || return 0 ;;
+      3) IFS= read -r -p '请输入端口，可用逗号组合，如 6325,30000-35000：' value || return 0 ;;
+      5) IFS= read -r -p '请输入完整端口列表，或输入 none 清空：' value || return 0 ;;
+      0) return 0 ;;
+      4|6|7) ;;
+      *) printf '%s\n' '请输入菜单中的数字。'; continue ;;
+    esac
+    case "$choice" in
+      1|2|3|5) [[ -n $value ]] || continue ;;
+    esac
+    local -a command
+    case "$choice" in
+      1) command=(--set-port reality "$value") ;;
+      2) command=(--set-port hysteria2 "$value") ;;
+      3) command=(--add-hop "$value") ;;
+      4) command=(--ports) ;;
+      5) command=(--set-hop "$value") ;;
+      6) command=(--check) ;;
+      7) command=(--apply) ;;
+    esac
+    bash "${BASH_SOURCE[0]}" "${command[@]}" || printf '%s\n' '操作失败，请查看上方错误。' >&2
+  done
 }
 
 manage_ports() {
@@ -237,8 +275,13 @@ PY
 }
 
 mode=${1:---check}
+if [[ $# -eq 0 && -t 0 && -t 1 ]]; then
+  mode=--menu
+fi
 case "$mode" in
   --help|-h) usage; exit 0 ;;
+  --menu) [[ $# -le 1 ]] || die 'Usage: --menu'
+    show_menu; exit ;;
   --check|--apply) [[ $# -le 1 ]] || die 'Expected one option.' ;;
   --ports) [[ $# -eq 1 ]] || die 'Usage: --ports'
     manage_ports "$@"; exit ;;

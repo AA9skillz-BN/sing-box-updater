@@ -14,6 +14,16 @@ sudo bash update-sing-box.sh --apply
 
 ## 中转机端口管理
 
+在中转机以 root 下载新版并打开中文菜单：
+
+```bash
+curl -fL https://raw.githubusercontent.com/AA9skillz-BN/sing-box-updater/main/update-sing-box.sh -o update-sing-box.sh &&
+bash update-sing-box.sh
+```
+
+输入 1 修改 Reality 主端口，输入 2 修改 Hysteria2 主端口，输入 3 添加 Hysteria2 跳跃端口。按提示输入端口，例如 `6325,30000-35000`。选 4 查看结果，选 0 退出。也可以执行 `bash update-sing-box.sh --menu` 显式打开菜单。
+
+
 以 root 在中转机执行。适用于此部署的 sing-box 配置和带有 `VLESS Reality`、`Hysteria2` 注释的 IPv4 nftables 规则。
 
 | 命令 | 用途 |
